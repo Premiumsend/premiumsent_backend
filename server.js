@@ -85,6 +85,7 @@ import { normalizeLanguage, sendExpiredOrderNotify } from "./modules/notificatio
 import { sendDeliveredOrderNotify } from "./modules/notifications/orderDeliveredMessages.js";
 import { sendDelayedOrderNotify } from "./modules/notifications/orderDelayedMessages.js";
 import { handlePremiumRecipientSearch } from "./modules/premium/recipientSearch.js";
+import { registerAiWarning } from "./modules/aiWarning/index.js";
 import {
   checkPremiumRecipientEligibility,
   sendPremiumEligibilityFailure,
@@ -7537,6 +7538,9 @@ loadPendingOrdersToCache()
   .then(() => {
     console.log(`✅ Cache yuklandi: ${globalUsedPrices.size} ta pending order`);
   });
+
+// AI Warning: support agenti tekshirgan, summasi 3% gacha farq qilgan to'lovlar ro'yxati (01.12.2026)
+registerAiWarning(app, { pool, adminAuth, ledgerEnvFile: "/root/backend/.env", peerEnvFiles: ["/root/backend/.env", "/root/uzgets_backend/.env", "/root/premium24_backend/.env", "/root/udonat_backend/.env"] });
 
 app.listen(PORT, () => {
   const s = getCachedSettings();
