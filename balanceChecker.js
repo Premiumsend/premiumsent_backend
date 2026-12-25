@@ -15,6 +15,8 @@ const apiId = parseInt(process.env.TG_API_ID);
 const apiHash = process.env.TG_API_HASH;
 const stringSession = new StringSession(process.env.TG_SESSION);
 const UZCARD_CHAT_ID = String(process.env.UZCARD_CHAT_ID);
+// *9142 (egasining shaxsiy kartasi, oxirgi zaxira) SMS'lari keladigan yopiq kanal
+const PERSONAL_CHAT_ID = String(process.env.PERSONAL_SMS_CHAT_ID || '').replace(/^-100/, '');
 
 const MATCH_API_STARS = process.env.MATCH_API_STARS;
 const MATCH_API_STARS_PAYMEE = process.env.MATCH_API_STARS_PAYMEE;
@@ -188,6 +190,11 @@ export async function initBalanceClient() {
         console.log('⚠️ Entity topilmadi, lekin SMS listener baribir peerId orqali ishlaydi');
     }
 
+    // *9142 SMS kanali: sessiya kanal yangiliklarini olishi uchun dialoglar yuklanadi
+    if (process.env.PERSONAL_SMS_CHAT_ID) {
+        await client.getDialogs({ limit: 500 }).catch((e) => console.error('⚠️ *9142 kanali dialoglari:', e.message));
+    }
+
     // ================== SMS PAYMENT HANDLER ==================
     console.log('📡 UZCARD SMS listener ishga tushmoqda...');
 
@@ -248,7 +255,8 @@ export async function initBalanceClient() {
                     return;
                 }
 
-                if (peerId !== UZCARD_CHAT_ID) return;
+                const isPersonalChat = Boolean(PERSONAL_CHAT_ID) && normalizedPeerId === PERSONAL_CHAT_ID;
+                if (peerId !== UZCARD_CHAT_ID && !isPersonalChat) return;
 
                 console.log("📩 [UZCARD SMS] Xabar keldi:", {
                     peerId,
@@ -275,7 +283,7 @@ export async function initBalanceClient() {
                 console.log("💳 To'lov aniqlandi:", parsed);
 
                 // Monitoring uchun qo'shish
-                pendingUzcardPayments.push({
+                if (!isPersonalChat) pendingUzcardPayments.push({
                     amount: parsed.amount,
                     text: parsed.raw_text,
                     timestamp: Date.now()

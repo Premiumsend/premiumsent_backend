@@ -6,7 +6,8 @@
  *    mijoz yangi karta ko'rsatilgan bo'lsa ham eskisiga to'lashga urinishi mumkin.
  *  - Limit olgan karta 25 soat dam oladi (bank limiti 24 soatda ochiladi, +1 soat zaxira).
  *  - Navbat: aylanma UZCARD'lar, ular ham dam olayotgan bo'lsa HUMO (yoqilgan bo'lsa), oxirgi
- *    zaxira — jamg'arma kartasi uzcard3 (*5830, 25.11 dan). Hammasi dam olayotgan bo'lsa karta
+ *    zaxiralar — jamg'arma kartasi uzcard3 (*5830, 25.11 dan), undan keyin egasining shaxsiy kartasi
+ *    uzcard4 (*9142, 25.12 dan). Hammasi dam olayotgan bo'lsa karta
  *    o'zgarmaydi, egasiga bir marta shoshilinch xabar boradi.
  *  - HUMO'ga yoki uzcard3'ga avtomatika o'tkazgan bo'lsa, aylanma UZCARD dami tugashi bilan
  *    avtomatik o'shanga qaytadi (flag `<settingKey>_auto_humo`).
@@ -49,6 +50,8 @@ export function parseLimitSms(text) {
  *   limitedAt: Record<string, Date|null>, now: Date}} input
  */
 export const SAVINGS_SLOT = "uzcard3";
+/** Oxirgi zaxiralar, navbat tartibida: *5830, keyin *9142. Aylanma karta bo'shasa ulardan qaytiladi */
+export const RESERVE_SLOTS = [SAVINGS_SLOT, "uzcard4"];
 
 export function isResting(last4, limitedAt, now) {
   const at = limitedAt[last4];
@@ -60,11 +63,11 @@ export function decideLimitAction({ last4, cards, humo = null, activeSlot, limit
   const active = all.find((c) => c.slot === activeSlot);
   if (!active || active.last4 !== last4) return { action: "ignore" };
 
-  const savings = cards.find((c) => c.slot === SAVINGS_SLOT && c.slot !== activeSlot);
+  const reserves = RESERVE_SLOTS.map((slot) => cards.find((c) => c.slot === slot)).filter((c) => c && c.slot !== activeSlot);
   const candidates = [
-    ...cards.filter((c) => c.slot !== activeSlot && c.slot !== SAVINGS_SLOT),
+    ...cards.filter((c) => c.slot !== activeSlot && !RESERVE_SLOTS.includes(c.slot)),
     ...(humo && humo.slot !== activeSlot ? [humo] : []),
-    ...(savings ? [savings] : []), // oxirgi zaxira: aylanma kartalar ham dam olayotgan bo'lsa
+    ...reserves, // oxirgi zaxiralar: aylanma kartalar ham dam olayotgan bo'lsa
   ];
   if (!candidates.length) return { action: "no_reserve", active };
 
@@ -74,13 +77,13 @@ export function decideLimitAction({ last4, cards, humo = null, activeSlot, limit
 
 /** Avtomatika zaxiraga (HUMO yoki uzcard3) o'tkazgan karta */
 export function isFallbackSlot(slot, humo) {
-  return slot === SAVINGS_SLOT || Boolean(humo && slot === humo.slot);
+  return RESERVE_SLOTS.includes(slot) || Boolean(humo && slot === humo.slot);
 }
 
 /** Zaxirada turibmiz (avtomatika o'tkazgan): dami tugagan aylanma UZCARD bormi? */
 export function decideReturnFromHumo({ cards, humo, activeSlot, limitedAt, now }) {
   if (!isFallbackSlot(activeSlot, humo)) return null;
-  return cards.find((c) => c.slot !== SAVINGS_SLOT && c.slot !== activeSlot && !isResting(c.last4, limitedAt, now)) || null;
+  return cards.find((c) => !RESERVE_SLOTS.includes(c.slot) && c.slot !== activeSlot && !isResting(c.last4, limitedAt, now)) || null;
 }
 
 export function createCardLimitGuard({
@@ -311,7 +314,7 @@ export function createCardLimitGuard({
       const activeSlot = normalizeSlot(setting.rows[0]?.value) || fallbackSlot();
       // StarsJoy jamg'arma rejimi uzcard3'ni o'zi boshqarsa (faollashgan) — qaytarishni unga qoldiramiz
       // (UzGets'da savings_state jadvali yo'q: tranzaksiya buzilmasin deb avval borligini tekshiramiz)
-      const hasSavings = activeSlot === SAVINGS_SLOT &&
+      const hasSavings = RESERVE_SLOTS.includes(activeSlot) &&
         (await client.query("SELECT to_regclass('public.savings_state') IS NOT NULL AS ok")).rows[0].ok;
       const savingsActive = hasSavings &&
         (await client.query("SELECT active FROM savings_state WHERE id = 1")).rows[0]?.active === true;

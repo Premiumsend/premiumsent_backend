@@ -20,6 +20,11 @@ const SLOTS = {
     number: () => process.env.UZCARD3_CARD_NUMBER,
     name: () => process.env.UZCARD3_CARD_NAME,
   },
+  // Egasining shaxsiy kartasi (*9142): limitda oxirgi zaxira (25.12). SMS'lari yopiq kanaldan keladi (/root/card-relay)
+  uzcard4: {
+    number: () => process.env.UZCARD4_CARD_NUMBER,
+    name: () => process.env.UZCARD4_CARD_NAME,
+  },
 };
 
 const DEFAULT_SLOT = "uzcard1";
