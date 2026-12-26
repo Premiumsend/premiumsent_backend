@@ -23,6 +23,7 @@ import {
   sendStarsViaPaymee,
   paymeeSlotKey,
 } from "./modules/paymeeStars/index.js";
+import { paymeeStarsSearch } from "./modules/paymeeStars/search.js";
 import {
   registerPaymeePremiumRoutes,
   paymeePremiumSlotKey,
@@ -2475,79 +2476,9 @@ app.patch("/api/transactions/update/:id", adminAuth, async (req, res) => {
   }
 });
 // =================================================
-// 1️⃣ Telegram userni qidirish —— RobynHood API versiyasi
+// 1️⃣ Telegram userni qidirish —— StarsPaymee Partner API
 // =================================================
-app.post("/api/search", searchLimiter, telegramAuth, async (req, res) => {
-  try {
-    console.log("=== 🔍 /api/search (RobynHood) boshlandi ===");
-    let { username } = req.body;
-    console.log("📥 Keldi username:", username);
-    if (!username) {
-      return res.status(400).json({ error: "username kerak" });
-    }
-    const cleanUsername = username.startsWith("@")
-      ? username.slice(1)
-      : username;
-    console.log("🧹 Tozalangan username:", cleanUsername);
-    // 🟦 RobynHood API ga so‘rov yuboramiz
-    console.log("🌐 RobynHood API'ga so‘rov yuborilmoqda...");
-    const response = await fetch("https://robynhood.parssms.info/api/search", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-Key": process.env.ROB_API_KEY, // bu yerga API key qo'yiladi
-        "accept": "application/json",
-      },
-      body: JSON.stringify({
-        product_type: "stars",
-        query: cleanUsername,
-        quantity: "50",
-      }),
-    });
-    console.log("📡 Javob status kodi:", response.status);
-    const text = await response.text();
-    console.log("📦 API xom javob:", text);
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch (err) {
-      console.error("❌ JSON parse xato:", err);
-      return res.status(500).json({
-        error: "API noto'g'ri format qaytardi",
-        raw: text,
-      });
-    }
-    console.log("🔍 JSON parse bo‘ldi:", data);
-    if (!data.ok || !data.found) {
-      return res.status(404).json({
-        error: "Foydalanuvchi topilmadi",
-        details: data,
-      });
-    }
-    const found = data.found;
-    const fullName = found.name || cleanUsername;
-    const recipient = found.recipient;
-    const photoHTML = found.photo || "";
-    // HTML <img ...> dan src URL ajratamiz
-    const match = photoHTML.match(/src="([^"]+)"/);
-    const imageUrl = match ? match[1] : null;
-    console.log("👤 Foydalanuvchi:", fullName);
-    console.log("🖼️ Rasm URL:", imageUrl);
-    console.log("🆔 Recipient ID:", recipient);
-    return res.json({
-      username: cleanUsername,
-      fullName: fullName,
-      imageUrl: imageUrl,
-      recipient: recipient, // ⚠ MUHIM — purchase uchun shu kerak
-    });
-  } catch (err) {
-    console.error("💥 Server xato:", err);
-    return res.status(500).json({
-      error: "Serverda xatolik",
-      details: err.message,
-    });
-  }
-});
+app.post("/api/search", searchLimiter, telegramAuth, (req, res) => paymeeStarsSearch(req, res));
 
 // ======================
 // 🎁 PROMOCODE CHECK
