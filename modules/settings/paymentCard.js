@@ -25,6 +25,11 @@ const SLOTS = {
     number: () => process.env.UZCARD4_CARD_NUMBER,
     name: () => process.env.UZCARD4_CARD_NAME,
   },
+  // Virtual karta (*3535, 25.12): eng oxirgi zaxira, SMS'lari *9142 kabi yopiq kanaldan
+  uzcard5: {
+    number: () => process.env.UZCARD5_CARD_NUMBER,
+    name: () => process.env.UZCARD5_CARD_NAME,
+  },
 };
 
 const DEFAULT_SLOT = "uzcard1";

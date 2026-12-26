@@ -7,7 +7,7 @@
  *  - Limit olgan karta 25 soat dam oladi (bank limiti 24 soatda ochiladi, +1 soat zaxira).
  *  - Navbat: aylanma UZCARD'lar, ular ham dam olayotgan bo'lsa HUMO (yoqilgan bo'lsa), oxirgi
  *    zaxiralar — jamg'arma kartasi uzcard3 (*5830, 25.11 dan), undan keyin egasining shaxsiy kartasi
- *    uzcard4 (*9142, 25.12 dan). Hammasi dam olayotgan bo'lsa karta
+ *    uzcard4 (*9142) va eng oxirida virtual karta uzcard5 (*3535, 25.12 dan). Hammasi dam olayotgan bo'lsa karta
  *    o'zgarmaydi, egasiga bir marta shoshilinch xabar boradi.
  *  - HUMO'ga yoki uzcard3'ga avtomatika o'tkazgan bo'lsa, aylanma UZCARD dami tugashi bilan
  *    avtomatik o'shanga qaytadi (flag `<settingKey>_auto_humo`).
@@ -50,8 +50,8 @@ export function parseLimitSms(text) {
  *   limitedAt: Record<string, Date|null>, now: Date}} input
  */
 export const SAVINGS_SLOT = "uzcard3";
-/** Oxirgi zaxiralar, navbat tartibida: *5830, keyin *9142. Aylanma karta bo'shasa ulardan qaytiladi */
-export const RESERVE_SLOTS = [SAVINGS_SLOT, "uzcard4"];
+/** Oxirgi zaxiralar, navbat tartibida: *5830, *9142, eng oxirida virtual *3535. Aylanma karta bo'shasa ulardan qaytiladi */
+export const RESERVE_SLOTS = [SAVINGS_SLOT, "uzcard4", "uzcard5"];
 
 export function isResting(last4, limitedAt, now) {
   const at = limitedAt[last4];
