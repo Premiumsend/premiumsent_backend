@@ -3,6 +3,8 @@ import {
   getPublicAppConfig,
   setMaintenance,
   setDelayNotice,
+  normalizeDelayHours,
+  DELAY_HOURS,
   setPaymentCardSlot,
   setStarsPurchaseMode,
   setFragmentPaymentMethod,
@@ -82,12 +84,15 @@ export function registerSettingsRoutes(app, ctx) {
 
   app.post("/api/admin/delay-notice", adminAuth, async (req, res) => {
     try {
-      const { enabled } = req.body;
+      const { enabled, hours } = req.body || {};
       if (typeof enabled !== "boolean") {
         return res.status(400).json({ error: "enabled (true/false) kerak" });
       }
-      const settings = await setDelayNotice(pool, enabled);
-      console.log(`⏳ Kechikish ogohlantirishi: ${enabled ? "YOQILDI" : "O'CHIRILDI"}`);
+      if (hours !== undefined && !normalizeDelayHours(hours)) {
+        return res.status(400).json({ error: `hours: ${DELAY_HOURS.join(" | ")}` });
+      }
+      const settings = await setDelayNotice(pool, enabled, hours);
+      console.log(`⏳ Kechikish ogohlantirishi: ${enabled ? `YOQILDI (${settings.delay_notice_hours} soat)` : "O'CHIRILDI"}`);
       res.json({ success: true, ...toPublicAppConfig(settings) });
     } catch (err) {
       console.error("❌ /api/admin/delay-notice:", err.message);

@@ -16,8 +16,8 @@ const TEXTS = {
       "Yetkazishda texnik kechikish yuz berdi. Pulingiz xavfsiz, qayta to'lov qilish shart emas.\n\n" +
       "Admin buyurtmani tez orada yuboradi, yuborilgach sizga xabar keladi.",
     // Admin "Kechikish ogohlantirishi" yoqilganda body o'rniga
-    body12h:
-      "Tarmoqdagi uzilishlar sababli buyurtmangiz 12 soatgacha kechikishi mumkin. " +
+    bodyTime: (h) =>
+      `Tarmoqdagi uzilishlar sababli buyurtmangiz ${h} soatgacha kechikishi mumkin. ` +
       "Pulingiz xavfsiz, qayta to'lov qilish shart emas.",
     order: "Buyurtma",
     admin: "Admin",
@@ -28,8 +28,8 @@ const TEXTS = {
     body:
       "При отправке произошла техническая задержка. Ваши деньги в безопасности, повторно оплачивать не нужно.\n\n" +
       "Админ скоро отправит заказ, после отправки вы получите уведомление.",
-    body12h:
-      "Из-за перебоев в сети ваш заказ может задержаться до 12 часов. " +
+    bodyTime: (h) =>
+      `Из-за перебоев в сети ваш заказ может задержаться до ${h} ${h === 1 ? "часа" : "часов"}. ` +
       "Ваши деньги в безопасности, повторно оплачивать не нужно.",
     order: "Заказ",
     admin: "Админ",
@@ -40,8 +40,8 @@ const TEXTS = {
     body:
       "There was a technical delay in delivery. Your money is safe, no need to pay again.\n\n" +
       "The admin will send your order shortly, and you'll be notified once it's sent.",
-    body12h:
-      "Due to network disruptions, your order may be delayed by up to 12 hours. " +
+    bodyTime: (h) =>
+      `Due to network disruptions, your order may be delayed by up to ${h} ${h === 1 ? "hour" : "hours"}. ` +
       "Your money is safe, no need to pay again.",
     order: "Order",
     admin: "Admin",
@@ -49,12 +49,12 @@ const TEXTS = {
   },
 };
 
-export function buildDelayedOrderMessage(order, language, { delay12h = false } = {}) {
+export function buildDelayedOrderMessage(order, language, { delayHours = 0 } = {}) {
   const lang = normalizeLanguage(language);
   const tr = TEXTS[lang];
   const text =
     `${tr.received(orderProductLabel(order, lang), orderPriceLabel(order.summ, lang))}\n\n` +
-    `${delay12h ? tr.body12h : tr.body}\n\n` +
+    `${delayHours ? tr.bodyTime(delayHours) : tr.body}\n\n` +
     `${tr.order}: #${order.id}\n` +
     `${tr.admin}: ${SUPPORT_HANDLE}`;
 
@@ -92,13 +92,14 @@ export async function sendDelayedOrderNotify(pool, bot, orderId) {
     if (!order) return false;
 
     const lang = await getUserAppLanguage(pool, order.owner_user_id);
-    let delay12h = false;
+    let delayHours = 0; // 0: ogohlantirish o'chiq
     try {
-      delay12h = Boolean((await loadSettings(pool)).delay_notice);
+      const s = await loadSettings(pool);
+      if (s.delay_notice) delayHours = s.delay_notice_hours;
     } catch {
       /* sozlama o'qilmasa — oddiy matn */
     }
-    const { text, extra } = buildDelayedOrderMessage(order, lang, { delay12h });
+    const { text, extra } = buildDelayedOrderMessage(order, lang, { delayHours });
     await bot.telegram.sendMessage(order.owner_user_id, text, extra);
     console.log(
       `📩 Kechikish xabari yuborildi: user=${order.owner_user_id}, order=#${order.id}, type=${order.order_type}`

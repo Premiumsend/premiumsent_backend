@@ -11,8 +11,10 @@ export const SETTING_KEYS = {
   FRAGMENT_PAYMENT_METHOD: "fragment_payment_method",
   USERBOT_AUTO_REFILL: "userbot_auto_refill_enabled",
   PAYMENT_CARD_SLOT: "payment_card_slot",
-  /** Balans muammosi: mijozga "buyurtma 12 soatgacha kechikishi mumkin" ogohlantirishi */
+  /** Balans muammosi: mijozga "buyurtma N soatgacha kechikishi mumkin" ogohlantirishi */
   DELAY_NOTICE: "delay_notice",
+  /** Ogohlantirishda aytiladigan muddat: DELAY_HOURS dan biri */
+  DELAY_NOTICE_HOURS: "delay_notice_hours",
 };
 
 const DEFAULTS = {
@@ -28,6 +30,17 @@ const LEGACY_TOKEN_KEYS = [
   SETTING_KEYS.STARS_PURCHASE_MODE,
   SETTING_KEYS.FRAGMENT_PAYMENT_METHOD,
 ];
+
+/** Admin tanlaydigan muddatlar (soat) */
+export const DELAY_HOURS = [1, 2, 4, 8, 16];
+/** Muddat hali tanlanmagan bo'lsa */
+export const DELAY_HOURS_FALLBACK = 12;
+
+/** Ro'yxatdagi soat yoki null */
+export function normalizeDelayHours(value) {
+  const h = Number(value);
+  return DELAY_HOURS.includes(h) ? h : null;
+}
 
 let cache = null;
 let cacheAt = 0;
@@ -122,6 +135,7 @@ export async function loadSettings(pool, force = false) {
       true
     ),
     delay_notice: parseBoolSetting(map[SETTING_KEYS.DELAY_NOTICE], false),
+    delay_notice_hours: normalizeDelayHours(map[SETTING_KEYS.DELAY_NOTICE_HOURS]) || DELAY_HOURS_FALLBACK,
   };
 
   normalized.payment_card_slot = normalizeCardSlot(map[SETTING_KEYS.PAYMENT_CARD_SLOT]);
@@ -149,6 +163,7 @@ export function toPublicAppConfig(settings) {
   return {
     maintenance: Boolean(settings.maintenance),
     delay_notice: Boolean(settings.delay_notice),
+    delay_notice_hours: Number(settings.delay_notice_hours) || DELAY_HOURS_FALLBACK,
     stars_purchase_mode: mode,
     stars_purchase_path: starsPath,
     premium_purchase_path: premiumPath,
@@ -212,7 +227,10 @@ export async function setFragmentPaymentMethod(pool, method) {
   return loadSettings(pool, true);
 }
 
-export async function setDelayNotice(pool, enabled) {
+/** hours berilmasa oldingi muddat qoladi. Avval muddat yoziladi: mijoz eski muddatni ko'rib qolmasin */
+export async function setDelayNotice(pool, enabled, hours) {
+  const h = normalizeDelayHours(hours);
+  if (enabled && h) await setSetting(pool, SETTING_KEYS.DELAY_NOTICE_HOURS, String(h));
   await setSetting(pool, SETTING_KEYS.DELAY_NOTICE, enabled ? "true" : "false");
   return loadSettings(pool, true);
 }
